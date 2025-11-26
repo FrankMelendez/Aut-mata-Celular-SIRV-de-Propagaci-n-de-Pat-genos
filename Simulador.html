@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Autómata Celular Epidemiológico</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #fff;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(to right, #60a5fa, #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .subtitle {
+            color: #94a3b8;
+            margin-bottom: 30px;
+        }
+        
+        .grid-container {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+        }
+        
+        .panel {
+            background: #1e293b;
+            border-radius: 12px;
+            padding: 24px;
+            border: 1px solid #334155;
+        }
+        
+        .panel-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 16px;
+        }
+        
+        #canvas {
+            border: 2px solid #475569;
+            border-radius: 8px;
+            display: block;
+            margin: 0 auto 20px;
+        }
+        
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 24px;
+            font-size: 0.875rem;
+            flex-wrap: wrap;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 4px;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        
+        button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        
+        .btn-primary {
+            background: #22c55e;
+        }
+        
+        .btn-primary:hover {
+            background: #16a34a;
+        }
+        
+        .btn-primary.pausar {
+            background: #eab308;
+        }
+        
+        .btn-primary.pausar:hover {
+            background: #ca8a04;
+        }
+        
+        .btn-secondary {
+            background: #475569;
+        }
+        
+        .btn-secondary:hover {
+            background: #334155;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        
+        .stat-card {
+            background: #334155;
+            padding: 16px;
+            border-radius: 8px;
+        }
+        
+        .stat-label {
+            color: #94a3b8;
+            font-size: 0.75rem;
+            margin-bottom: 4px;
+        }
+        
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+        
+        .param-control {
+            margin-bottom: 20px;
+        }
+        
+        .param-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 0.875rem;
+            color: #94a3b8;
+        }
+        
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: #475569;
+            outline: none;
+            -webkit-appearance: none;
+        }
+        
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #60a5fa;
+            cursor: pointer;
+        }
+        
+        input[type="range"]::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #60a5fa;
+            cursor: pointer;
+            border: none;
+        }
+        
+        .metrics-list {
+            font-size: 0.875rem;
+        }
+        
+        .metric-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #334155;
+        }
+        
+        .metric-row:last-child {
+            border-bottom: none;
+        }
+        
+        .metric-label {
+            color: #94a3b8;
+        }
+        
+        .metric-value {
+            font-weight: 700;
+        }
+        
+        .alert {
+            margin-top: 16px;
+            padding: 12px;
+            background: rgba(34, 197, 94, 0.1);
+            border: 1px solid #22c55e;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            color: #86efac;
+            display: none;
+        }
+        
+        .alert.show {
+            display: block;
+        }
+        
+        .chart-container {
+            margin-top: 20px;
+        }
+        
+        #chart {
+            width: 100%;
+            height: 250px;
+        }
+        
+        .info-footer {
+            margin-top: 30px;
+            padding: 16px;
+            background: rgba(30, 41, 59, 0.5);
+            border-radius: 8px;
+            border: 1px solid #334155;
+            font-size: 0.875rem;
+            color: #94a3b8;
+        }
+        
+        .info-footer strong {
+            color: #fff;
+        }
+        
+        @media (max-width: 1024px) {
+            .grid-container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Simulador de Autómata Celular Epidemiológico</h1>
+        <p class="subtitle">Modelo SIRV con Propagación Espacial</p>
+        
+        <div class="grid-container">
+            <!-- Panel Principal -->
+            <div>
+                <div class="panel">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                        <h2 class="panel-title">Espacio del Autómata</h2>
+                        <span style="color: #94a3b8; font-size: 0.875rem;">Día <span id="dia">0</span> | Grid <span id="gridSize">50</span>×<span id="gridSize2">50</span></span>
+                    </div>
+                    
+                    <canvas id="canvas"></canvas>
+                    
+                    <div class="legend">
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #3b82f6;"></div>
+                            <span>Susceptible</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #ef4444;"></div>
+                            <span>Infectado</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #10b981;"></div>
+                            <span>Recuperado</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #a855f7;"></div>
+                            <span>Vacunado</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="panel chart-container">
+                    <h2 class="panel-title">Curva Epidémica</h2>
+                    <canvas id="chart"></canvas>
+                </div>
+            </div>
+            
+            <!-- Panel de Control -->
+            <div>
+                <div class="panel">
+                    <h2 class="panel-title">Controles</h2>
+                    
+                    <div class="controls">
+                        <button id="btnIniciar" class="btn-primary">▶ Iniciar</button>
+                        <button id="btnReiniciar" class="btn-secondary">↻</button>
+                        <button id="btnConfig" class="btn-secondary">⚙</button>
+                    </div>
+                    
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-label">Susceptibles</div>
+                            <div class="stat-value" style="color: #3b82f6;" id="statS">0</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Infectados</div>
+                            <div class="stat-value" style="color: #ef4444;" id="statI">0</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Recuperados</div>
+                            <div class="stat-value" style="color: #10b981;" id="statR">0</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Vacunados</div>
+                            <div class="stat-value" style="color: #a855f7;" id="statV">0</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="panel" id="panelConfig" style="display: none;">
+                    <h2 class="panel-title">Parámetros</h2>
+                    
+                    <div class="param-control">
+                        <div class="param-label">
+                            <span>Tamaño del Grid (N)</span>
+                            <span id="valN">50</span>
+                        </div>
+                        <input type="range" id="paramN" min="20" max="100" step="10" value="50">
+                    </div>
+                    
+                    <div class="param-control">
+                        <div class="param-label">
+                            <span>Probabilidad de Transmisión (β)</span>
+                            <span id="valBeta">0.30</span>
+                        </div>
+                        <input type="range" id="paramBeta" min="0.05" max="0.50" step="0.05" value="0.30">
+                    </div>
+                    
+                    <div class="param-control">
+                        <div class="param-label">
+                            <span>Tiempo de Recuperación (Tr)</span>
+                            <span id="valTr">10 días</span>
+                        </div>
+                        <input type="range" id="paramTr" min="3" max="20" step="1" value="10">
+                    </div>
+                    
+                    <div class="param-control">
+                        <div class="param-label">
+                            <span>Cobertura Vacunal (Cv)</span>
+                            <span id="valCv">10%</span>
+                        </div>
+                        <input type="range" id="paramCv" min="0" max="70" step="5" value="10">
+                    </div>
+                    
+                    <div class="param-control">
+                        <div class="param-label">
+                            <span>Infectados Iniciales (I₀)</span>
+                            <span id="valI0">3</span>
+                        </div>
+                        <input type="range" id="paramI0" min="1" max="10" step="1" value="3">
+                    </div>
+                    
+                    <button id="btnAplicar" class="btn-primary" style="width: 100%;">Aplicar Cambios</button>
+                </div>
+                
+                <div class="panel">
+                    <h2 class="panel-title">📊 Métricas Epidemiológicas</h2>
+                    
+                    <div class="metrics-list">
+                        <div class="metric-row">
+                            <span class="metric-label">Tasa de Ataque Final:</span>
+                            <span class="metric-value" id="metricTAF">0.00%</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Pico de Infectados:</span>
+                            <span class="metric-value" id="metricPico">0</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Día del Pico:</span>
+                            <span class="metric-value" id="metricDiaPico">0</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">R₀ Empírico:</span>
+                            <span class="metric-value" id="metricR0">0.00</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Duración:</span>
+                            <span class="metric-value" id="metricDuracion">0 días</span>
+                        </div>
+                    </div>
+                    
+                    <div class="alert" id="alertFin">
+                        ⓘ Epidemia finalizada. La infección se ha extinguido en la población.
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="info-footer">
+            <p style="margin-bottom: 8px;">
+                <strong>Modelo:</strong> Autómata Celular SIRV con vecindad de Moore y topología toroidal
+            </p>
+            <p>
+                <strong>Reglas:</strong> Infección estocástica (P = 1-(1-β)^In), Recuperación determinista (t ≥ Tr), Inmunidad permanente (R, V absorbentes)
+            </p>
+        </div>
+    </div>
+    
+    <script>
+        // ============================================================================
+        // MODELO DE AUTÓMATA CELULAR
+        // ============================================================================
+        
+        const ESTADOS = { S: 0, I: 1, R: 2, V: 3 };
+        const COLORES = {
+            [ESTADOS.S]: '#3b82f6',
+            [ESTADOS.I]: '#ef4444',
+            [ESTADOS.R]: '#10b981',
+            [ESTADOS.V]: '#a855f7'
+        };
+        
+        class AutomataCelular {
+            constructor(N, beta, Tr, Cv, I0) {
+                this.N = N;
+                this.beta = beta;
+                this.Tr = Tr;
+                this.Cv = Cv;
+                this.I0 = I0;
+                this.t = 0;
+                this.historial = { tiempo: [], S: [], I: [], R: [], V: [] };
+                this.inicializar();
+            }
+            
+            inicializar() {
+                this.grid = Array(this.N).fill(null).map(() => Array(this.N).fill(ESTADOS.S));
+                this.tiempoEstado = Array(this.N).fill(null).map(() => Array(this.N).fill(0));
+                
+                // Vacunados aleatorios
+                const numVacunados = Math.floor(this.N * this.N * this.Cv);
+                const posiciones = [];
+                for (let i = 0; i < this.N; i++) {
+                    for (let j = 0; j < this.N; j++) {
+                        posiciones.push([i, j]);
+                    }
+                }
+                
+                for (let k = 0; k < numVacunados; k++) {
+                    const idx = Math.floor(Math.random() * posiciones.length);
+                    const [i, j] = posiciones.splice(idx, 1)[0];
+                    this.grid[i][j] = ESTADOS.V;
+                }
+                
+                // Infectados en el centro
+                const centro = Math.floor(this.N / 2);
+                let infectados = 0;
+                
+                while (infectados < this.I0) {
+                    const i = centro + Math.floor(Math.random() * 5) - 2;
+                    const j = centro + Math.floor(Math.random() * 5) - 2;
+                    
+                    if (i >= 0 && i < this.N && j >= 0 && j < this.N && 
+                        this.grid[i][j] === ESTADOS.S) {
+                        this.grid[i][j] = ESTADOS.I;
+                        this.tiempoEstado[i][j] = 1;
+                        infectados++;
+                    }
+                }
+                
+                this.t = 0;
+                this.registrarEstadisticas();
+            }
+            
+            obtenerVecinos(i, j) {
+                const vecinos = [];
+                for (let di = -1; di <= 1; di++) {
+                    for (let dj = -1; dj <= 1; dj++) {
+                        if (di === 0 && dj === 0) continue;
+                        const ni = (i + di + this.N) % this.N;
+                        const nj = (j + dj + this.N) % this.N;
+                        vecinos.push([ni, nj]);
+                    }
+                }
+                return vecinos;
+            }
+            
+            avanzarPaso() {
+                const nuevoGrid = Array(this.N).fill(null).map(() => Array(this.N).fill(0));
+                const nuevoTiempo = Array(this.N).fill(null).map(() => Array(this.N).fill(0));
+                
+                for (let i = 0; i < this.N; i++) {
+                    for (let j = 0; j < this.N; j++) {
+                        const estado = this.grid[i][j];
+                        
+                        if (estado === ESTADOS.S) {
+                            const vecinos = this.obtenerVecinos(i, j);
+                            const In = vecinos.filter(([ni, nj]) => 
+                                this.grid[ni][nj] === ESTADOS.I
+                            ).length;
+                            
+                            if (In > 0) {
+                                const P_inf = 1 - Math.pow(1 - this.beta, In);
+                                if (Math.random() < P_inf) {
+                                    nuevoGrid[i][j] = ESTADOS.I;
+                                    nuevoTiempo[i][j] = 1;
+                                } else {
+                                    nuevoGrid[i][j] = ESTADOS.S;
+                                }
+                            } else {
+                                nuevoGrid[i][j] = ESTADOS.S;
+                            }
+                        } else if (estado === ESTADOS.I) {
+                            if (this.tiempoEstado[i][j] >= this.Tr) {
+                                nuevoGrid[i][j] = ESTADOS.R;
+                                nuevoTiempo[i][j] = 0;
+                            } else {
+                                nuevoGrid[i][j] = ESTADOS.I;
+                                nuevoTiempo[i][j] = this.tiempoEstado[i][j] + 1;
+                            }
+                        } else {
+                            nuevoGrid[i][j] = estado;
+                            nuevoTiempo[i][j] = this.tiempoEstado[i][j];
+                        }
+                    }
+                }
+                
+                this.grid = nuevoGrid;
+                this.tiempoEstado = nuevoTiempo;
+                this.t++;
+                this.registrarEstadisticas();
+            }
+            
+            registrarEstadisticas() {
+                let S = 0, I = 0, R = 0, V = 0;
+                for (let i = 0; i < this.N; i++) {
+                    for (let j = 0; j < this.N; j++) {
+                        switch (this.grid[i][j]) {
+                            case ESTADOS.S: S++; break;
+                            case ESTADOS.I: I++; break;
+                            case ESTADOS.R: R++; break;
+                            case ESTADOS.V: V++; break;
+                        }
+                    }
+                }
+                this.historial.tiempo.push(this.t);
+                this.historial.S.push(S);
+                this.historial.I.push(I);
+                this.historial.R.push(R);
+                this.historial.V.push(V);
+            }
+        }
+        
+        // ============================================================================
+        // INTERFAZ Y VISUALIZACIÓN
+        // ============================================================================
+        
+        let automata;
+        let ejecutando = false;
+        let intervalo = null;
+        
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const chartCanvas = document.getElementById('chart');
+        const chartCtx = chartCanvas.getContext('2d');
+        
+        function inicializarSimulacion() {
+            const N = parseInt(document.getElementById('paramN').value);
+            const beta = parseFloat(document.getElementById('paramBeta').value);
+            const Tr = parseInt(document.getElementById('paramTr').value);
+            const Cv = parseInt(document.getElementById('paramCv').value) / 100;
+            const I0 = parseInt(document.getElementById('paramI0').value);
+            
+            automata = new AutomataCelular(N, beta, Tr, Cv, I0);
+            dibujarGrid();
+            dibujarGrafica();
+            actualizarUI();
+        }
+        
+        function dibujarGrid() {
+            const cellSize = Math.floor(Math.min(500 / automata.N, 12));
+            canvas.width = automata.N * cellSize;
+            canvas.height = automata.N * cellSize;
+            
+            for (let i = 0; i < automata.N; i++) {
+                for (let j = 0; j < automata.N; j++) {
+                    ctx.fillStyle = COLORES[automata.grid[i][j]];
+                    ctx.fillRect(j * cellSize, i * cellSize, cellSize - 1, cellSize - 1);
+                }
+            }
+        }
+        
+        function dibujarGrafica() {
+            chartCanvas.width = chartCanvas.offsetWidth;
+            chartCanvas.height = 250;
+            
+            const w = chartCanvas.width;
+            const h = chartCanvas.height;
+            const padding = 40;
+            
+            chartCtx.clearRect(0, 0, w, h);
+            
+            // Fondo
+            chartCtx.fillStyle = '#1e293b';
+            chartCtx.fillRect(0, 0, w, h);
+            
+            // Ejes
+            chartCtx.strokeStyle = '#475569';
+            chartCtx.lineWidth = 2;
+            chartCtx.beginPath();
+            chartCtx.moveTo(padding, h - padding);
+            chartCtx.lineTo(w - padding, h - padding);
+            chartCtx.moveTo(padding, padding);
+            chartCtx.lineTo(padding, h - padding);
+            chartCtx.stroke();
+            
+            if (automata.historial.tiempo.length < 2) return;
+            
+            const maxVal = Math.max(...automata.historial.I, ...automata.historial.S, 
+                                    ...automata.historial.R, ...automata.historial.V, 1);
+            const maxTime = automata.historial.tiempo.length - 1;
+            
+            // Dibujar líneas
+            ['I', 'S', 'R', 'V'].forEach(tipo => {
+                const datos = automata.historial[tipo];
+                const color = COLORES[ESTADOS[tipo]];
+                
+                chartCtx.strokeStyle = color;
+                chartCtx.lineWidth = 2;
+                chartCtx.beginPath();
+                
+                datos.forEach((val, idx) => {
+                    const x = padding + (idx / maxTime) * (w - 2 * padding);
+                    const y = h - padding - (val / maxVal) * (h - 2 * padding);
+                    if (idx === 0) chartCtx.moveTo(x, y);
+                    else chartCtx.lineTo(x, y);
+                });
+                
+                chartCtx.stroke();
+            });
+        }
+        
+        function actualizarUI() {
+            const ultimo = automata.historial.tiempo.length - 1;
+            
+            document.getElementById('dia').textContent = automata.t;
+            document.getElementById('gridSize').textContent = automata.N;
+            document.getElementById('gridSize2').textContent = automata.N;
+            document.getElementById('statS').textContent = automata.historial.S[ultimo];
+            document.getElementById('statI').textContent = automata.historial.I[ultimo];
+            document.getElementById('statR').textContent = automata.historial.R[ultimo];
+            document.getElementById('statV').textContent = automata.historial.V[ultimo];
+            
+            // Métricas
+            const TAF = automata.historial.R[ultimo] / (automata.N * automata.N);
+            const picoI = Math.max(...automata.historial.I);
+            const tPico = automata.historial.I.indexOf(picoI);
+            const R0 = picoI > 0 ? picoI / automata.I0 : 0;
+            
+            document.getElementById('metricTAF').textContent = (TAF * 100).toFixed(2) + '%';
+            document.getElementById('metricPico').textContent = picoI;
+            document.getElementById('metricDiaPico').textContent = tPico;
+            document.getElementById('metricR0').textContent = R0.toFixed(2);
+            document.getElementById('metricDuracion').textContent = automata.t + ' días';
+            
+            // Alerta de fin
+            const I = automata.historial.I[ultimo];
+            if (I === 0 && automata.t > 10) {
+                document.getElementById('alertFin').classList.add('show');
+                detenerSimulacion();
+            } else {
+                document.getElementById('alertFin').classList.remove('show');
+            }
+        }
+        
+        function iniciarSimulacion() {
+            if (ejecutando) return;
+            ejecutando = true;
+            document.getElementById('btnIniciar').textContent = '⏸ Pausar';
+            document.getElementById('btnIniciar').classList.add('pausar');
+            
+            intervalo = setInterval(() => {
+                automata.avanzarPaso();
+                dibujarGrid();
+                dibujarGrafica();
+                actualizarUI();
+            }, 100);
+        }
+        
+        function detenerSimulacion() {
+            ejecutando = false;
+            if (intervalo) clearInterval(intervalo);
+            document.getElementById('btnIniciar').textContent = '▶ Iniciar';
+            document.getElementById('btnIniciar').classList.remove('pausar');
+        }
+        
+        function toggleSimulacion() {
+            if (ejecutando) detenerSimulacion();
+            else iniciarSimulacion();
+        }
+        
+        function reiniciarSimulacion() {
+            detenerSimulacion();
+            inicializarSimulacion();
+        }
+        
+        // Event Listeners
+        document.getElementById('btnIniciar').addEventListener('click', toggleSimulacion);
+        document.getElementById('btnReiniciar').addEventListener('click', reiniciarSimulacion);
+        document.getElementById('btnConfig').addEventListener('click', () => {
+            const panel = document.getElementById('panelConfig');
+            panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+        });
+        document.getElementById('btnAplicar').addEventListener('click', reiniciarSimulacion);
+        
+        // Actualizar valores en tiempo real
+        document.getElementById('paramN').addEventListener('input', (e) => {
+            document.getElementById('valN').textContent = e.target.value;
+        });
+        document.getElementById('paramBeta').addEventListener('input', (e) => {
+            document.getElementById('valBeta').textContent = parseFloat(e.target.value).toFixed(2);
+        });
+        document.getElementById('paramTr').addEventListener('input', (e) => {
+            document.getElementById('valTr').textContent = e.target.value + ' días';
+        });
+        document.getElementById('paramCv').addEventListener('input', (e) => {
+            document.getElementById('valCv').textContent = e.target.value + '%';
+        });
+        document.getElementById('paramI0').addEventListener('input', (e) => {
+            document.getElementById('valI0').textContent = e.target.value;
+        });
+        
+        // Inicializar
+        inicializarSimulacion();
+    </script>
+</body>
+</html>
